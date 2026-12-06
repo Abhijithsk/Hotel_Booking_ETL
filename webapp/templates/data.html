@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% block title %}Data · Booking Insights{% endblock %}
+{% block content %}
+{{ page_head("From raw rows to clean data", "The ETL pipeline turned {:,} raw rows into {:,} analysis-ready bookings. Every step is logged with the reason for it.".format(stats.raw, stats.rows)) }}
+<div class="container" style="margin-top:2rem">
+  <div class="row g-4">
+    <div class="col-lg-6"><div class="panel h-100"><h2 class="h4">Top countries</h2><p class="muted small">Eight countries with the most bookings, and how often each cancels.</p><div class="chart-box short"><canvas id="countryChart" role="img" aria-label="Bookings and cancellation rate by country"></canvas></div></div></div>
+    <div class="col-lg-6"><div class="panel h-100"><h2 class="h4">The two hotels</h2>
+      <table class="table mb-0"><thead><tr><th>Hotel</th><th class="text-end">Bookings</th><th class="text-end">Cancelled</th><th class="text-end">Avg price</th></tr></thead><tbody>
+      {% for h in hotels %}<tr><td class="fw-semibold">{{ h.hotel }}</td><td class="text-end num">{{ "{:,}".format(h.bookings) }}</td><td class="text-end num">{{ h.cancel }}%</td><td class="text-end num">€{{ h.rate }}</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+  <section class="section">
+    <div class="section-head"><div><h2>Every cleaning step</h2><p class="muted mb-0"><span id="stepCount">{{ steps|length }}</span> of {{ steps|length }} steps shown.</p></div>
+      <input class="form-control" style="max-width:18rem" type="search" placeholder="Search the steps" aria-label="Search the steps" data-filter-table="#stepTable" data-filter-count="#stepCount"></div>
+    <div class="table-wrap table-responsive"><table class="table table-sort align-middle" id="stepTable">
+      <thead><tr><th data-sort>Step</th><th data-sort>Member</th><th data-sort>What was done</th><th>Why</th><th data-sort class="text-end">Rows after</th></tr></thead><tbody>
+      {% for s in steps %}<tr><td data-v="{{ s.step_no }}" class="num">{{ s.step_no }}</td><td data-v="{{ s.member }}">{{ s.member }}</td><td data-v="{{ s.transformation }}">{{ s.transformation }}</td><td class="muted small">{{ s.why_it_was_needed }}</td><td data-v="{{ s.rows_after }}" class="text-end num">{{ "{:,}".format(s.rows_after) }}</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+</div>
+{% endblock %}
+{% block chartjs %}<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script><script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script type="application/json" id="page-data">{{ {"countries": countries}|tojson }}</script>
+<script src="{{ url_for('static', filename='js/pages/data.js') }}"></script>
+{% endblock %}

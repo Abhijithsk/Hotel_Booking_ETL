@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% block title %}Team · Booking Insights{% endblock %}
+{% block content %}
+{{ page_head("The team", "Four members, one repository. Each stage was built on its own branch and merged through a reviewed pull request with automatic tests.") }}
+<div class="container" style="margin-top:2rem">
+  <div class="table-responsive"><table class="table align-middle">
+    <thead><tr><th>Member</th><th>Role</th><th>GitHub</th><th>What they built</th></tr></thead>
+    <tbody>{% for name, role, handle, work in team %}
+      <tr><td class="fw-semibold">{{ name }}</td><td>{{ role }}</td>
+        <td><a href="https://github.com/{{ handle[1:] }}" rel="noopener">{{ handle }}</a></td><td class="muted">{{ work }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+
+  <section class="section">
+    <div class="section-head"><div><h2>Built with</h2></div></div>
+    <p class="mb-0 muted">Python, pandas and scikit-learn for the data and models. matplotlib for the saved charts. Flask and Jinja for this website, with Bootstrap 5 and Chart.js for the pages. pytest, flake8 and GitHub Actions keep every merge tested.</p>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><h2>Run it yourself</h2></div></div>
+    <div class="panel"><pre class="mb-0"><code>git clone {{ repo_url }}.git
+cd Hotel_Booking_ETL
+pip install -r requirements-dev.txt
+python pipeline.py            # create the cleaned dataset
+python -m webapp              # builds the models once, then open http://127.0.0.1:5000</code></pre></div>
+  </section>
+</div>
+{% endblock %}

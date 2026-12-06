@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Booking Insights{% endblock %}</title>
+  <meta name="description" content="Hotel booking demand, cancellations and guest segments, with a live cancellation predictor.">
+  <script>try{var t=localStorage.getItem("theme");if(!t&&matchMedia("(prefers-color-scheme: dark)").matches)t="dark";if(t)document.documentElement.setAttribute("data-bs-theme",t)}catch(e){}</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="navbar navbar-expand-lg site-nav">
+  <div class="container">
+    <a class="navbar-brand" href="{{ url_for('main.home') }}"><i class="bi bi-key-fill brand-icon"></i>Booking Insights</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Open the menu"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="menu">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+        {% for endpoint, label in nav %}
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == endpoint %}active{% endif %}" href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a></li>
+        {% endfor %}
+        <li class="nav-item ms-lg-2 mt-2 mt-lg-0"><button class="icon-btn" id="themeToggle" type="button" aria-label="Switch between light and dark"><i class="bi bi-moon-stars"></i></button></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<main id="main">{% block content %}{% endblock %}</main>
+<footer class="site-footer">
+  <div class="container d-flex flex-wrap justify-content-between gap-2">
+    <span>Hotel Booking Demand: ETL, exploration, supervised and unsupervised learning.</span>
+    <a href="{{ repo_url }}" rel="noopener"><i class="bi bi-github me-1"></i>Source code on GitHub</a>
+  </div>
+</footer>
+<div class="toast-lite" id="toast" role="status" aria-live="polite"></div>
+<div class="modal fade" id="imageModal" tabindex="-1" aria-labelledby="modalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title fs-5" id="modalTitle"></h2><span class="muted ms-3" id="modalCount"></span>
+      <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body text-center"><img id="modalImage" alt=""></div>
+    <div class="modal-footer justify-content-between">
+      <button class="btn btn-outline-secondary" id="modalPrev" type="button"><i class="bi bi-chevron-left"></i> Previous</button>
+      <button class="btn btn-outline-secondary" id="modalNext" type="button">Next <i class="bi bi-chevron-right"></i></button></div>
+  </div></div>
+</div>
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+{% block chartjs %}{% endblock %}
+<script src="{{ url_for('static', filename='js/site.js') }}"></script>
+<script src="{{ url_for('static', filename='js/api.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -9,3 +9,4 @@ raw_data/*.csv
 output/*.csv
 output/*.log
 output/charts/*.png
+webapp/models/

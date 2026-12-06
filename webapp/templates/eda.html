@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, chart_image %}
+{% block title %}Charts · Booking Insights{% endblock %}
+{% block content %}
+{{ page_head("Exploring the data", "Ten charts from the exploration stage. Open any chart to see it large, then use the arrow keys to move through them.") }}
+<div class="container" style="margin-top:2rem">
+  <div class="seg mb-4" id="themeFilter"><button type="button" class="seg-btn" data-value="all" aria-pressed="true">All</button>{% for t in ["Demand", "Price", "Cancellations"] %}<button type="button" class="seg-btn" data-value="{{ t }}" aria-pressed="false">{{ t }}</button>{% endfor %}</div>
+  <div class="gallery">{% for c in charts %}<div data-theme="{{ c.theme }}">{{ chart_image("eda", c.file, c.title) }}<p class="muted small mt-2 mb-0">{{ c.text }}</p></div>{% endfor %}</div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+Seg.on(document.getElementById("themeFilter"), function (v) {
+  document.querySelectorAll("[data-theme]").forEach(function (e) { e.hidden = v !== "all" && e.dataset.theme !== v; });
+});</script>{% endblock %}
