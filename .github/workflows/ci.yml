@@ -29,5 +29,8 @@ jobs:
       - name: Lint (flake8)
         run: flake8 .
 
+      - name: Build the cleaned dataset
+        run: python pipeline.py
+
       - name: Run tests (pytest)
         run: pytest

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, gauge %}
+{% block title %}Predictor · Booking Insights{% endblock %}
+{% macro select(name, label, options) %}
+<div class="col-sm-6">
+  <label class="form-label" for="{{ name }}">{{ label }}</label>
+  <select class="form-select" id="{{ name }}" name="{{ name }}" {% if not ready %}disabled{% endif %}>
+    {% for o in options %}<option value="{{ o }}" {% if o == defaults[name] %}selected{% endif %}>{{ o|pretty }}</option>{% endfor %}
+  </select>
+  <div class="invalid-feedback" data-error-for="{{ name }}"></div>
+</div>
+{% endmacro %}
+{% macro number(name, label, low, high, hint="", step=1, slider=False, cols="col-sm-6 col-md-4") %}
+<div class="{{ cols }}">
+  <label class="form-label" for="{{ name }}">{{ label }}</label>
+  <input class="form-control" type="number" id="{{ name }}" name="{{ name }}" value="{{ defaults[name] }}"
+         min="{{ low }}" max="{{ high }}" step="{{ step }}" required {% if slider %}data-slider{% endif %} {% if not ready %}disabled{% endif %}>
+  {% if hint %}<div class="form-text">{{ hint }}</div>{% endif %}
+  <div class="invalid-feedback" data-error-for="{{ name }}"></div>
+</div>
+{% endmacro %}
+{% macro flag(name, label) %}
+<div class="col-sm-6 col-md-4"><div class="form-check form-switch mt-4">
+  <input class="form-check-input" type="checkbox" role="switch" id="{{ name }}" name="{{ name }}" {% if defaults[name] %}checked{% endif %} {% if not ready %}disabled{% endif %}>
+  <label class="form-check-label" for="{{ name }}">{{ label }}</label></div></div>
+{% endmacro %}
+
+{% block content %}
+{{ page_head("Cancellation predictor", "Describe a booking. The Random Forest estimates how likely it is to be cancelled, and K-Means names the guest segment it belongs to.") }}
+<div class="container" style="margin-top:2rem">
+  {% if not ready %}
+  <div class="note mb-4">
+    <strong>The prediction models are not built yet.</strong> Stop the server and run these commands once, then start the website again:
+    <pre class="mb-0 mt-2"><code>python pipeline.py
+python -m webapp.build_models
+python -m webapp</code></pre>
+  </div>
+  {% endif %}
+
+  <div class="row gx-lg-5 gy-5">
+    <div class="col-lg-7">
+      <form id="bookingForm" novalidate>
+        <div class="form-block">
+          <h3>The stay</h3>
+          <div class="row g-3">
+            {{ select("hotel", "Hotel", meta.choices.hotel if meta else ["city hotel", "resort hotel"]) }}
+            <div class="col-sm-6"><label class="form-label" for="arrival_date">Arrival date</label>
+              <input class="form-control" type="date" id="arrival_date" name="arrival_date" required {% if not ready %}disabled{% endif %}>
+              <div class="form-text">The models learned from 2015 to 2017 bookings.</div>
+              <div class="invalid-feedback" data-error-for="arrival_date"></div></div>
+            {{ number("lead_time", "Lead time (days)", 0, 700, "Days between booking and arrival", 1, True, "col-12") }}
+            {{ number("weekend_nights", "Weekend nights", 0, 20) }}
+            {{ number("week_nights", "Week nights", 0, 40) }}
+          </div>
+        </div>
+
+        <div class="form-block">
+          <h3>The guests</h3>
+          <div class="row g-3">
+            {{ number("adults", "Adults", 1, 10) }}
+            {{ number("children", "Children", 0, 10) }}
+            {{ number("babies", "Babies", 0, 5) }}
+            {{ select("country", "Country of the guest", meta.choices.country if meta else ["PRT"]) }}
+            {{ select("customer_type", "Customer type", meta.choices.customer_type if meta else ["transient"]) }}
+            {{ flag("is_repeat_guest", "Returning guest") }}
+          </div>
+        </div>
+
+        <div class="form-block">
+          <h3>The booking</h3>
+          <div class="row g-3">
+            {{ select("market_segment", "Booked through", meta.choices.market_segment if meta else ["online ta"]) }}
+            {{ select("distribution_channel", "Distribution channel", meta.choices.distribution_channel if meta else ["ta/to"]) }}
+            {{ select("deposit_type", "Deposit", meta.choices.deposit_type if meta else ["no deposit"]) }}
+            {{ select("meal", "Meal plan", meta.choices.meal if meta else ["bb"]) }}
+            {{ select("reserved_room_type", "Reserved room type", meta.choices.reserved_room_type if meta else ["a"]) }}
+            {{ number("avg_daily_rate", "Price per night (€)", 0, 1000, "", "0.01", True, "col-12") }}
+            {{ number("special_requests", "Special requests", 0, 5) }}
+            {{ number("booking_changes", "Booking changes", 0, 20) }}
+            {{ number("waiting_days", "Days on the waiting list", 0, 400) }}
+            {{ flag("has_agent", "Booked through an agent") }}
+            {{ flag("has_company", "Booked by a company") }}
+          </div>
+        </div>
+
+        <div class="form-block">
+          <h3>The guest's history</h3>
+          <div class="row g-3">
+            {{ number("previous_cancellations", "Earlier cancellations", 0, 30) }}
+            {{ number("previous_bookings_kept", "Earlier bookings kept", 0, 80) }}
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 pt-2">
+          <button class="btn btn-primary btn-lg px-4" type="submit" id="predictBtn" {% if not ready %}disabled{% endif %}>Predict</button>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="liveToggle" checked {% if not ready %}disabled{% endif %}>
+            <label class="form-check-label" for="liveToggle">Update as I change things</label></div>
+          <button class="btn btn-outline-secondary" type="button" data-example="low" {% if not ready %}disabled{% endif %}>Load a safe booking</button>
+          <button class="btn btn-outline-secondary" type="button" data-example="high" {% if not ready %}disabled{% endif %}>Load a risky booking</button>
+          <button class="btn btn-link" type="button" id="resetBtn" {% if not ready %}disabled{% endif %}>Reset</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="sticky-result">
+        <div class="panel" id="resultPanel" data-risk-scope aria-live="polite">
+          <div id="resultEmpty" class="text-center py-4 muted">
+            <i class="bi bi-speedometer2 display-4"></i>
+            <p class="mt-3 mb-0 mx-auto">Fill in the booking and press <strong>Predict</strong>. The result appears here.</p>
+          </div>
+          <div id="resultBody" class="d-none">
+            {{ gauge("resultGauge") }}
+            <div class="text-center">
+              <div class="ticket-verdict" id="resultVerdict">&nbsp;</div>
+              <p class="muted small mx-auto mb-0" id="resultCompare"></p>
+            </div>
+            <hr>
+            <h4 class="h6 mb-2">Guest segment</h4>
+            <div class="d-flex gap-2">
+              <i class="bi fs-4" id="segIcon" style="color:var(--brass)"></i>
+              <div><div class="fw-semibold" id="segName"></div><div class="muted small" id="segText"></div><div class="small mt-1" id="segStats"></div></div>
+            </div>
+            <div id="whatIfBox" class="d-none">
+              <hr><h4 class="h6 mb-1">What would change it</h4>
+              <ul class="what-if" id="whatIfList"></ul>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-3">
+              <span class="muted small" id="modelNote">{% if meta %}Random Forest, {{ "{:,}".format(meta.rows) }} bookings.{% endif %}</span>
+              <button class="btn btn-sm btn-outline-secondary" type="button" id="copyBtn"><i class="bi bi-clipboard me-1"></i>Copy result</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel mt-3 d-none" id="historyPanel">
+          <h4 class="h6">Your last predictions</h4>
+          <ul class="history" id="historyList"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="application/json" id="page-data">{{ {"defaults": defaults}|tojson }}</script>
+<script src="{{ url_for('static', filename='js/predict.js') }}"></script>
+{% endblock %}

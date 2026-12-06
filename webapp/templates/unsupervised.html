@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head, chart_image %}
+{% block title %}Segments · Booking Insights{% endblock %}
+{% block content %}
+{{ page_head("Guest segments", "Four clustering models grouped the bookings without seeing whether they were cancelled. K-Means was chosen: it is stable and easy to explain.") }}
+<div class="container" style="margin-top:2rem">
+  <div class="steps3">
+    <div class="panel"><h3 class="h5">1. Remove the answer</h3><p class="muted small mb-0">Cancellation status and revenue are dropped before clustering, so the groups cannot cheat.</p></div>
+    <div class="panel"><h3 class="h5">2. Group similar bookings</h3><p class="muted small mb-0">Lead time, price, guests, history and booking channel decide who is similar.</p></div>
+    <div class="panel"><h3 class="h5">3. Compare to cancellations</h3><p class="muted small mb-0">Only afterwards do we check how often each group cancels.</p></div>
+  </div>
+  <section class="section">
+    <div class="panel">
+      <div class="section-head mb-2"><div><h2 class="h4 mb-0">Compare the four models</h2></div>
+        <div class="seg" id="scoreSeg"><button type="button" class="seg-btn" data-value="silhouette" aria-pressed="true">Silhouette</button><button type="button" class="seg-btn" data-value="stability_ari" aria-pressed="false">Stability</button><button type="button" class="seg-btn" data-value="davies_bouldin" aria-pressed="false">Davies-Bouldin</button></div></div>
+      <p class="muted small" id="scoreHelp"></p>
+      <div class="chart-box short"><canvas id="scoreChart" role="img" aria-label="Clustering scores by model"></canvas></div>
+    </div>
+    <div class="table-wrap table-responsive mt-3"><table class="table table-sort align-middle">
+      <thead><tr><th data-sort>Model</th><th data-sort class="text-end">Clusters</th><th data-sort class="text-end">Silhouette</th><th data-sort class="text-end">Davies-Bouldin</th><th data-sort class="text-end">Stability</th><th data-sort class="text-end">Noise</th></tr></thead><tbody>
+      {% for r in uns %}<tr {% if r.model == "kmeans" %}class="best"{% endif %}><td class="fw-semibold" data-v="{{ r.label }}">{{ r.label }} {% if r.model == "kmeans" %}<span class="pill">main</span>{% endif %}</td><td class="text-end num" data-v="{{ r.n_clusters }}">{{ r.n_clusters }}</td><td class="text-end num" data-v="{{ r.silhouette }}">{{ "%.3f"|format(r.silhouette) }}</td><td class="text-end num" data-v="{{ r.davies_bouldin }}">{{ "%.2f"|format(r.davies_bouldin) }}</td><td class="text-end num" data-v="{{ r.stability_ari or 0 }}">{{ "%.2f"|format(r.stability_ari) if r.stability_ari is not none else "n/a" }}</td><td class="text-end num" data-v="{{ r.noise_pct }}">{{ r.noise_pct }}%</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  <section class="section">
+    <div class="section-head"><div><h2>Segment explorer</h2><p class="muted mb-0">Bars show how far a segment is from the average booking. A bar at 1 is exactly average.</p></div></div>
+    <div class="seg-tabs" id="segTabs" role="tablist">{% for d in details %}<button class="seg-tab" role="tab" id="segment-{{ d.cluster }}" data-cluster="{{ d.cluster }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ d.name }}</button>{% endfor %}</div>
+    <div class="panel" id="segPanel"><div class="row g-4">
+      <div class="col-lg-7"><h3 id="segName" class="h4"></h3><p class="muted" id="segText"></p><div class="chart-box"><canvas id="segChart" role="img" aria-label="Segment compared with the average booking"></canvas></div></div>
+      <div class="col-lg-5"><table class="table" id="segTable"><thead><tr><th>Feature</th><th class="text-end">Segment</th><th class="text-end">Average</th></tr></thead><tbody></tbody></table></div>
+    </div></div>
+  </section>
+  <section class="section">
+    <div class="section-head"><div><h2>Charts</h2></div></div>
+    <div class="gallery">
+      {% for f, t in [("model_comparison.png","Model comparison"),("kmeans_clusters.png","K-Means clusters"),("kmeans_profile.png","K-Means profile"),("kmeans_k_selection.png","Choosing k"),("agglomerative_dendrogram.png","Agglomerative dendrogram"),("gmm_bic.png","Gaussian mixture BIC"),("hdbscan_clusters.png","HDBSCAN clusters")] %}{% if has_chart("unsupervised", f) %}{{ chart_image("unsupervised", f, t) }}{% endif %}{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block chartjs %}<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script><script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script type="application/json" id="page-data">{{ {"models": uns, "details": details}|tojson }}</script>
+<script src="{{ url_for('static', filename='js/pages/segments.js') }}"></script>
+{% endblock %}

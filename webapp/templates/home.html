@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Booking Insights · Hotel booking cancellations{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center gx-lg-5 gy-5">
+      <div class="col-lg-6">
+        <h1>Will this booking show up?</h1>
+        <p class="lead mt-3">Explore {{ "{:,}".format(stats.rows) }} hotel bookings, see what drives cancellations and check any booking yourself.</p>
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a class="btn btn-brass btn-lg" href="{{ url_for('main.predict') }}">Open the predictor</a>
+          <a class="btn btn-ghost btn-lg" href="{{ url_for('main.explore') }}">Explore the data</a>
+        </div>
+      </div>
+      <div class="col-lg-6 col-xl-5 ms-xl-auto">
+        <div class="ticket" id="heroTicket" data-ready="{{ 1 if ready else 0 }}">
+          <h2>Cancellation check</h2>
+          <p class="muted small mb-3">Change the booking and watch the risk move.</p>
+          <div class="mb-3"><div class="form-label">Hotel</div>
+            <div class="seg" id="heroHotel"><button type="button" class="seg-btn" data-value="city hotel" aria-pressed="true">City hotel</button><button type="button" class="seg-btn" data-value="resort hotel" aria-pressed="false">Resort hotel</button></div></div>
+          <div class="mb-3"><div class="range-row"><label class="form-label" for="heroLead">Lead time</label><output id="heroLeadOut">45 days</output></div>
+            <input type="range" id="heroLead" min="0" max="365" value="45"></div>
+          <div class="row g-3">
+            <div class="col-6"><div class="form-label">Special requests</div>
+              <div class="seg" id="heroReq">{% for n in range(4) %}<button type="button" class="seg-btn" data-value="{{ n }}" aria-pressed="{{ 'true' if n == 1 else 'false' }}">{{ n }}</button>{% endfor %}</div></div>
+            <div class="col-6"><label class="form-label" for="heroMarket">Booked through</label>
+              <select class="form-select form-select-sm" id="heroMarket">{% for o in (meta.choices.market_segment if meta else ["online ta"]) %}<option value="{{ o }}" {% if o == "online ta" %}selected{% endif %}>{{ o|pretty }}</option>{% endfor %}</select></div>
+          </div>
+          <div class="perforation"></div>
+          {% if ready %}
+          <div class="gauge-wrap text-center" id="heroResult">
+            <svg id="heroGauge" class="gauge" viewBox="0 0 200 116" role="img" aria-label="Cancellation risk gauge">
+              <path class="gauge-track" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke-width="14" stroke-linecap="round" pathLength="100"/>
+              <path class="gauge-fill" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+              <line class="gauge-tick" x1="100" y1="100" x2="100" y2="100" stroke-width="2.5"/>
+              <text class="gauge-text" x="100" y="92" text-anchor="middle" font-size="34">0%</text>
+            </svg>
+            <div class="ticket-verdict" id="heroVerdict">&nbsp;</div>
+            <div class="muted small" id="heroSegment"></div>
+            <a class="btn btn-sm btn-primary mt-3" href="{{ url_for('main.predict') }}">Open the full predictor</a>
+          </div>
+          {% else %}
+          <p class="muted mb-0">Build the models once to see live predictions: <code>python -m webapp</code>.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="ledger-wrap"><div class="container"><div class="ledger">
+  <div class="ledger-cell"><div class="big num" data-count="{{ stats.rows }}">{{ "{:,}".format(stats.rows) }}</div><div class="muted small">clean bookings, from {{ "{:,}".format(stats.raw) }} raw rows</div></div>
+  <div class="ledger-cell"><div class="big num" data-count="{{ stats.cancel_rate }}" data-decimals="1" data-suffix="%">{{ stats.cancel_rate }}%</div><div class="muted small">of bookings were cancelled</div></div>
+  <div class="ledger-cell"><div class="big sm">{{ stats.best_model }}</div><div class="muted small">best classifier, ROC-AUC {{ stats.best_auc }}</div></div>
+  <div class="ledger-cell"><div class="big num" data-count="{{ stats.segments }}">{{ stats.segments }}</div><div class="muted small">guest segments found by K-Means</div></div>
+</div></div></div>
+
+<div class="container">
+  <section class="section">
+    <div class="section-head"><div><h2>How the project fits together</h2><p class="muted mb-0">Each stage was built by a different team member and feeds the next one.</p></div></div>
+    <div class="journey">
+      <div class="step"><div class="badge-n">1</div><h3>ETL pipeline</h3><p class="muted small">Clean the raw rows, fix missing values and outliers, add features.</p></div>
+      <div class="step"><div class="badge-n">2</div><h3>Exploration</h3><p class="muted small">Ten charts on demand, price and cancellations.</p></div>
+      <div class="step"><div class="badge-n">3</div><h3>Supervised models</h3><p class="muted small">Six models predict cancellation and price.</p></div>
+      <div class="step"><div class="badge-n">4</div><h3>Guest segments</h3><p class="muted small">Four clustering models group the bookings.</p></div>
+      <div class="step"><div class="badge-n">5</div><h3>This website</h3><p class="muted small">Results to explore and a live predictor.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="panel">
+      <div class="section-head">
+        <div><h2>Bookings by arrival month</h2><p class="muted mb-0">All bookings and the cancelled ones.</p></div>
+        <div class="d-flex flex-wrap gap-2">
+          <div class="seg" id="monthMetric"><button type="button" class="seg-btn" data-value="count" aria-pressed="true">Bookings</button><button type="button" class="seg-btn" data-value="rate" aria-pressed="false">Cancellation rate</button></div>
+          <div class="seg" id="monthYear"><button type="button" class="seg-btn" data-value="all" aria-pressed="true">All</button><button type="button" class="seg-btn" data-value="2015" aria-pressed="false">2015</button><button type="button" class="seg-btn" data-value="2016" aria-pressed="false">2016</button><button type="button" class="seg-btn" data-value="2017" aria-pressed="false">2017</button></div>
+        </div>
+      </div>
+      <div class="chart-box"><canvas id="monthChart" aria-label="Bookings by arrival month" role="img"></canvas></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><h2>Five kinds of guest</h2><p class="muted mb-0">K-Means found them without ever seeing the cancellation label. Pick one to see what defines it.</p></div></div>
+    <div class="rack">
+      {% for s in segments %}
+      <a class="key-tag" href="{{ url_for('main.unsupervised') }}#segment-{{ s.cluster }}"><h3>{{ s.name }}</h3><div class="big num">{{ s.share }}%</div><div class="muted small">of all bookings</div><div class="small mt-2">{{ s.cancel }}% cancel</div></a>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block chartjs %}<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script><script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script type="application/json" id="page-data">{{ {"monthly": monthly, "defaults": defaults}|tojson }}</script>
+<script src="{{ url_for('static', filename='js/pages/home.js') }}"></script>
+{% endblock %}

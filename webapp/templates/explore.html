@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import page_head %}
+{% block title %}Explorer · Booking Insights{% endblock %}
+{% block content %}
+{{ page_head("Data explorer", "Pick how to slice the bookings and what to measure. The chart redraws at once.") }}
+<div class="container" style="margin-top:2rem">
+  <div class="panel">
+    <div class="d-flex flex-wrap gap-3 justify-content-between mb-3">
+      <div><div class="form-label">Group bookings by</div>
+        <div class="seg" id="groupBy">{% for b in data.breakdowns %}<button type="button" class="seg-btn" data-value="{{ loop.index0 }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ b.title }}</button>{% endfor %}</div></div>
+      <div><div class="form-label">Measure</div>
+        <div class="seg" id="measure">{% for key, label in data.metrics %}<button type="button" class="seg-btn" data-value="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label.split(' (')[0] }}</button>{% endfor %}</div></div>
+    </div>
+    <div class="chart-box tall"><canvas id="exploreChart" role="img" aria-label="Bookings grouped by the chosen field"></canvas></div>
+  </div>
+  <section class="section">
+    <div class="section-head"><div><h2>The numbers behind the chart</h2></div></div>
+    <div class="table-wrap table-responsive"><table class="table table-sort align-middle" id="exploreTable">
+      <thead><tr><th data-sort id="thGroup">Group</th><th data-sort class="text-end">Bookings</th><th data-sort class="text-end">Cancelled</th><th data-sort class="text-end">Avg price</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</div>
+{% endblock %}
+{% block chartjs %}<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script><script src="{{ url_for('static', filename='js/charts.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script type="application/json" id="page-data">{{ data|tojson }}</script>
+<script src="{{ url_for('static', filename='js/pages/explore.js') }}"></script>
+{% endblock %}
