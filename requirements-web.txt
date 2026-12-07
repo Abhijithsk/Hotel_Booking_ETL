@@ -1,6 +1,6 @@
 -r requirements-ml.txt
 flask>=3.0
-streamlit>=1.35
+streamlit>=1.50
 fastapi>=0.110
 uvicorn>=0.29
 httpx>=0.27

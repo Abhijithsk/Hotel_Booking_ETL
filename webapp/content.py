@@ -199,8 +199,9 @@ EXPLORER_METRICS = [("bookings", "Bookings"), ("cancel", "Cancellation rate (%)"
 
 
 def _breakdown(d, key, title, order=None):
-    t = d.groupby(key).agg(bookings=("is_cancelled", "size"), cancel=("is_cancelled", "mean"),
-                           rate=("avg_daily_rate", "mean"))
+    t = d.groupby(key, observed=False).agg(
+        bookings=("is_cancelled", "size"), cancel=("is_cancelled", "mean"),
+        rate=("avg_daily_rate", "mean"))
     t = t.loc[order] if order else t.sort_values("bookings", ascending=False)
     return dict(id=key, title=title, labels=[pretty(i) for i in t.index],
                 bookings=[int(x) for x in t["bookings"]],
