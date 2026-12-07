@@ -13,11 +13,14 @@ NAV = [("main.home", "Home"), ("main.explore", "Explorer"), ("main.data", "Data"
        ("main.predict", "Predict"), ("main.team", "Team")]
 REPO = "https://github.com/Abhijithsk/Hotel_Booking_ETL"
 TEAM = [
-    ("Abhijith", "Team lead", "@Abhijithsk",
-     "Project structure, K-Means, results, README and this website."),
-    ("Farhan", "Member 2", "@Farhan", "Missing values, agglomerative clustering."),
-    ("Keerthi", "Member 3", "@Keerthi", "Invalid values and outliers, Gaussian mixture."),
-    ("Anaz", "Member 4", "@Anaz", "Features and reports, tree models, HDBSCAN."),
+    ("Abhijith", "Team lead (Member 1)", "@Abhijithsk",
+     "Structural cleaning, linear regression, K-Means, pipeline, CI, results and this website."),
+    ("Farhan", "Member 2", "@farhanthaha223-hub",
+     "Missing values, logistic regression, agglomerative clustering."),
+    ("Keerthi", "Member 3", "@KeerthiM-LAL",
+     "Invalid values and outliers, KNN and SVM, Gaussian mixture."),
+    ("Anaz", "Member 4", "@anazzmuhmad",
+     "Features and reports, decision tree and random forest, HDBSCAN."),
 ]
 
 

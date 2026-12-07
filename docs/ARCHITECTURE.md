@@ -54,6 +54,21 @@ Keeping these stable is what lets four people work in parallel.
 | After Member 3 | same columns, fewer rows, capped values |
 | After Member 4 | `booking_id`, `total_nights`, `total_guests`, `estimated_revenue`, `realized_revenue`, `lead_time_category`, `stay_length_category`, `season`, `arrival_year_month`, `guest_group`, `room_changed` |
 
+## Front ends (website)
+```
+output/analysis_ready_hotel_bookings.csv + reports/ + supervised_model/results + unsupervised_model/results
+        |
+        v   webapp/content.py    reads the CSV reports for the pages     (shared)
+        v   webapp/models.py     Random Forest + K-Means, saved with joblib (shared)
+        |
+        +--> webapp/          Flask site: Jinja templates, Bootstrap 5, Chart.js
+        +--> streamlit_app/   Streamlit dashboard (one script)
+        +--> api/             FastAPI service, automatic docs at /docs
+```
+All three call the same `ModelStore`, so a booking gets the same prediction everywhere. The models
+are built once into `webapp/models/` (not committed). CI runs `python pipeline.py` first so the
+website tests have the cleaned dataset.
+
 ## Testing strategy
 - `tests/conftest.py` builds a small raw-like table that contains every problem type, so the tests
   run in under two seconds and need no internet.

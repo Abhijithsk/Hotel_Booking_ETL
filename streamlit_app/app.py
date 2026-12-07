@@ -57,7 +57,7 @@ with home:
     steps = data["steps"]
     if q:
         steps = steps[steps.apply(lambda r: q.lower() in " ".join(map(str, r)).lower(), axis=1)]
-    st.dataframe(steps, use_container_width=True, hide_index=True)
+    st.dataframe(steps, width="stretch", hide_index=True)
 
 with explore:
     ex = data["explorer"]
@@ -70,7 +70,7 @@ with explore:
                           "Cancelled %": b["cancel"], "Avg price": b["rate"]})
     column = {"bookings": "Bookings", "cancel": "Cancelled %", "rate": "Avg price"}[key]
     st.bar_chart(frame.set_index("group")[column])
-    st.dataframe(frame, use_container_width=True, hide_index=True)
+    st.dataframe(frame, width="stretch", hide_index=True)
 
 with models:
     sup = data["sup"]
@@ -78,11 +78,11 @@ with models:
     score = st.radio("Score", ["roc_auc", "accuracy", "f1", "recall", "precision"], horizontal=True)
     st.bar_chart(clf.set_index("label")[score])
     st.dataframe(clf[["label", "accuracy", "precision", "recall", "f1", "roc_auc", "notes"]],
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
     st.subheader("Clustering models")
     st.dataframe(data["uns"][["label", "n_clusters", "silhouette", "davies_bouldin",
                               "stability_ari", "noise_pct"]],
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
     shots = [("supervised", "model_comparison.png"), ("supervised", "random_forest_evaluation.png"),
              ("supervised", "random_forest_importance.png")]
     cols = st.columns(len(shots))
@@ -106,7 +106,7 @@ with segs:
                           "Times the average": [f["ratio"] for f in detail["features"]]})
     st.bar_chart(ratio.set_index("feature"))
     st.dataframe(pd.DataFrame(detail["features"])[["label", "value", "average"]],
-                 use_container_width=True, hide_index=True)
+                 width="stretch", hide_index=True)
 
 with predict:
     ch = store.meta()["choices"]
@@ -163,4 +163,4 @@ with predict:
             y.write("**What would change it**")
             y.dataframe(pd.DataFrame(r["what_if"]).rename(columns={
                 "label": "Change", "percent": "New risk %", "change": "Difference"}),
-                hide_index=True, use_container_width=True)
+                hide_index=True, width="stretch")

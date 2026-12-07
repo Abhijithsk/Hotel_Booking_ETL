@@ -1,4 +1,4 @@
-# Hotel Booking Demand - ETL Pipeline
+# Hotel Booking Demand: ETL, Machine Learning and Web App
 
 [![CI](https://github.com/Abhijithsk/Hotel_Booking_ETL/actions/workflows/ci.yml/badge.svg)](https://github.com/Abhijithsk/Hotel_Booking_ETL/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
@@ -8,7 +8,8 @@ A team mini-project that builds an automated **Extract - Transform - Load (ETL)*
 the raw *Hotel Booking Demand* data (**119,390 rows x 32 columns**, with duplicates, hidden missing
 values and outliers) into a clean, documented, **analysis-ready dataset (86,638 rows x 46 columns)**
 for future Data Science projects such as cancellation prediction, revenue analysis and demand
-forecasting.
+forecasting. On top of the clean data the team trained supervised and unsupervised models and built
+a website (Flask, Streamlit and FastAPI) with a live cancellation predictor.
 
 ## Contents
 - [Objective](#objective)
@@ -22,6 +23,7 @@ forecasting.
 - [Key findings](#key-findings)
 - [Supervised learning](#supervised-learning)
 - [Unsupervised learning](#unsupervised-learning)
+- [Website](#website)
 - [Challenges faced](#challenges-faced)
 - [Learning outcomes](#learning-outcomes)
 - [Future improvements](#future-improvements)
@@ -99,13 +101,16 @@ Hotel_Booking_ETL/
 ├── tests/                           automated tests, one file per member
 ├── supervised_model/                regression and classification models, one file per member
 ├── unsupervised_model/              clustering models (K-Means, Agglomerative, GMM, HDBSCAN)
+├── webapp/                          Flask website (Bootstrap 5, Chart.js) + shared data and model code
+├── streamlit_app/                   Streamlit dashboard
+├── api/                             FastAPI service with automatic docs
 ├── raw_data/                        untouched copy of the source file
 ├── reports/                         generated report CSVs
 ├── output/                          analysis-ready dataset, data dictionary, charts, log
-├── screenshots/                     run screenshots
+├── screenshots/                     run and website screenshots
 ├── pipeline.py                      extract(), transform(), run_etl_pipeline()
 ├── check_member.py                  run the pipeline up to one member's stage
-├── requirements.txt / requirements-dev.txt
+├── requirements.txt / requirements-ml.txt / requirements-web.txt / requirements-dev.txt
 ├── CONTRIBUTING.md
 ├── LICENSE
 └── README.md
@@ -235,6 +240,33 @@ Each member owns one algorithm in the `unsupervised_model/` folder; see
 
 Run: `python -m unsupervised_model.run_clustering`
 
+## Website
+
+The results and a live **cancellation predictor** are available in three front ends that share the
+same data and models, so a booking gets the same prediction in all of them.
+
+| Framework | Run | Open |
+|---|---|---|
+| **Flask** (full website: Bootstrap 5, Chart.js, 8 pages) | `python -m webapp` | http://127.0.0.1:5000 |
+| **Streamlit** (dashboard in one script) | `streamlit run streamlit_app/app.py` | http://localhost:8501 |
+| **FastAPI** (JSON API, automatic docs) | `uvicorn api.main:app --reload` | http://127.0.0.1:8000/docs |
+
+```bash
+pip install -r requirements-web.txt
+python pipeline.py              # creates the cleaned dataset
+python -m webapp                # the first start builds the two models (about 30 seconds)
+```
+
+The Flask site has a home page with a live predictor, a data explorer, the ETL steps, the ten
+exploration charts, the model comparison, a guest-segment explorer and a full predictor. The
+predictor uses the **Random Forest** (ROC-AUC 0.880) for the cancellation risk, **K-Means** for the
+guest segment, and shows what-if changes such as a shorter lead time. See
+[webapp/README.md](webapp/README.md) for the endpoints and a comparison of the three frameworks.
+
+![Flask home page](screenshots/website/flask_home.png)
+![Flask predictor](screenshots/website/flask_predict.png)
+![Streamlit predictor](screenshots/website/streamlit_predict.png)
+
 ## Challenges faced
 - **Hidden missing values:** `meal`, `market_segment` and `distribution_channel` use the text
   "Undefined" instead of blanks, so a plain null check misses them.
@@ -262,8 +294,9 @@ Run: `python -m unsupervised_model.run_clustering`
 - Load the cleaned data into a database (SQLite / PostgreSQL) and save it also as Parquet.
 - Add schema validation (for example `pandera`) and command-line options for `pipeline.py`.
 - Schedule the pipeline (cron / Airflow) for datasets that update regularly.
-- Add a dashboard (Streamlit / Power BI) on top of the reports.
-- Add a cancellation-prediction deployment (an API or dashboard) on top of the trained models.
+- Deploy the Streamlit dashboard or the API online (Streamlit Community Cloud, Render).
+- Track the models with MLflow and tune them further (for example gradient boosting).
+- Add a small database of predictions and a monthly retraining job.
 
 ## Contributing
 Read [CONTRIBUTING.md](CONTRIBUTING.md) first. In short: one branch per member, small commits with

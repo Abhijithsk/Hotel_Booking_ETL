@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this project, please cite it and the original dataset paper."
+title: "Hotel Booking Demand: ETL, Machine Learning and Web App"
+type: software
+authors:
+  - alias: Abhijithsk
+  - alias: farhanthaha223-hub
+  - alias: KeerthiM-LAL
+  - alias: anazzmuhmad
+repository-code: "https://github.com/Abhijithsk/Hotel_Booking_ETL"
+license: MIT
+references:
+  - type: article
+    title: "Hotel booking demand datasets"
+    authors:
+      - family-names: Antonio
+        given-names: Nuno
+      - family-names: Almeida
+        given-names: Ana
+      - family-names: Nunes
+        given-names: Luis
+    journal: "Data in Brief"
+    volume: 22
+    pages: "41-49"
+    year: 2019
